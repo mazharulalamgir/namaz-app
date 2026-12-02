@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>নামাজের সময়</title>
+<style>
+:root{--ink:#0F2B2A;--moss:#1B443F;--moss2:#245850;--sand:#EFE6CE;--brass:#D1A94F;--mist:#9FBBB2;--ok:#7FD39B;--warn:#F0A35E}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--ink);color:var(--sand);font-family:"Noto Sans Bengali","Kalpurush","SolaimanLipi",system-ui,sans-serif;font-size:16px;line-height:1.5}
+body{padding-top:env(safe-area-inset-top,0px)}
+#app{max-width:520px;margin:0 auto;padding:12px 16px 96px}
+.ar{font-family:"Amiri","Noto Naskh Arabic","Scheherazade New",serif;font-size:22px;line-height:2;direction:rtl;text-align:right;color:var(--sand)}
+.top{text-align:center;padding:8px 0 4px}
+.clock{font-size:40px;font-weight:700;letter-spacing:.5px;color:var(--brass)}
+.date{font-size:15px;color:var(--sand)}
+.loc{font-size:13px;color:var(--mist);margin-top:2px}
+.compass{margin:6px auto 0;width:min(78vw,300px)}
+.compass svg{width:100%;height:auto;display:block}
+.qinfo{text-align:center;font-size:14px;color:var(--mist);min-height:22px}
+.qinfo b{color:var(--sand)}
+.qinfo.ok b{color:var(--ok)}
+.next{background:var(--moss);border-radius:14px;padding:14px 16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center}
+.next small{color:var(--mist);display:block;font-size:13px}
+.next .n{font-size:20px;font-weight:700}
+.next .cd{font-size:22px;font-weight:700;color:var(--brass);font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid var(--moss)}
+.row.now{background:var(--moss);border-radius:12px;border-bottom-color:transparent;padding:12px 14px;margin:2px 0}
+.row .nm{font-weight:600}
+.row .tm{color:var(--mist);font-size:14px;text-align:right}
+.row.now .tm{color:var(--sand)}
+.tag{font-size:12px;color:var(--ink);background:var(--brass);border-radius:6px;padding:1px 8px;margin-left:8px}
+h2{font-size:18px;margin:14px 0 8px;color:var(--brass)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--moss);padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid var(--moss2)}
+nav button{flex:1;background:none;border:0;color:var(--mist);padding:12px 4px;font:inherit;font-size:14px}
+nav button.on{color:var(--brass);font-weight:700;box-shadow:inset 0 3px 0 var(--brass)}
+.tab{display:none}.tab.on{display:block}
+details{background:var(--moss);border-radius:12px;margin:8px 0;padding:0 14px}
+summary{padding:13px 0;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+details[open] summary{color:var(--brass)}
+details .in{padding:0 0 14px}
+.card{background:var(--ink);border:1px solid var(--moss2);border-radius:10px;padding:10px 12px;margin:8px 0}
+.card h4{font-size:15px;color:var(--brass);margin-bottom:2px}
+.card p{font-size:14.5px;color:var(--sand)}
+.card .mn{color:var(--mist);font-size:13.5px}
+.btn{background:var(--brass);color:var(--ink);border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700}
+.btn.ghost{background:none;color:var(--brass);border:1px solid var(--brass)}
+input[type=time],input[type=text],input[type=number],select{background:var(--moss);color:var(--sand);border:1px solid var(--moss2);border-radius:10px;padding:10px;font:inherit;width:100%}
+.f{display:flex;gap:8px;margin:8px 0}
+.set{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--moss);gap:12px}
+.set small{display:block;color:var(--mist);font-size:12.5px}
+.set input[type=number]{width:84px}
+.sw{width:46px;height:26px;appearance:none;background:var(--moss2);border-radius:13px;position:relative;flex:none}
+.sw:checked{background:var(--brass)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--sand);transition:left .15s}
+.sw:checked::after{left:23px}
+.al{display:flex;align-items:center;justify-content:space-between;background:var(--moss);border-radius:12px;padding:12px 14px;margin:8px 0}
+.al .t{font-size:24px;font-weight:700;color:var(--brass)}
+.al button{background:none;border:0;color:var(--warn);font:inherit}
+.msg{color:var(--mist);font-size:13px;margin:8px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section class="tab on" id="t-home">
+  <div class="top">
+    <div class="loc" id="loc">লোকেশন খোঁজা হচ্ছে…</div>
+    <div class="date" id="date"></div>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div class="compass">
+    <svg viewBox="0 0 300 300" id="cs">
+      <circle cx="150" cy="150" r="140" fill="#1B443F" stroke="#245850" stroke-width="3"/>
+      <g id="dial">
+        <g stroke="#9FBBB2" stroke-width="2" id="ticks"></g>
+        <text x="150" y="44" text-anchor="middle" fill="#D1A94F" font-size="20" font-weight="700">উ</text>
+        <text x="150" y="268" text-anchor="middle" fill="#9FBBB2" font-size="16">দ</text>
+        <text x="270" y="156" text-anchor="middle" fill="#9FBBB2" font-size="16">পূ</text>
+        <text x="30" y="156" text-anchor="middle" fill="#9FBBB2" font-size="16">প</text>
+        <g id="qib">
+          <line x1="150" y1="150" x2="150" y2="62" stroke="#D1A94F" stroke-width="4" stroke-linecap="round"/>
+          <path d="M150 28 L162 62 L138 62 Z" fill="#D1A94F"/>
+          <text x="150" y="98" text-anchor="middle" font-size="22">🕋</text>
+        </g>
+      </g>
+      <path d="M150 6 L158 22 L142 22 Z" fill="#EFE6CE"/>
+      <circle cx="150" cy="150" r="7" fill="#EFE6CE"/>
+    </svg>
+  </div>
+  <div class="qinfo" id="qinfo"></div>
+  <div class="next"><div><small id="nxl">পরবর্তী ওয়াক্ত</small><span class="n" id="nxn"></span></div><div class="cd" id="nxc"></div></div>
+  <div id="list"></div>
+</section>
+
+<section class="tab" id="t-dua">
+  <h2>নামাজ ও দোয়া</h2>
+  <div id="prayers"></div>
+  <h2>সাধারণ দোয়া</h2>
+  <div id="duas"></div>
+</section>
+
+<section class="tab" id="t-alarm">
+  <h2>নিজের এলার্ম</h2>
+  <div class="f"><input type="text" id="alb" placeholder="নাম (যেমন: তাহাজ্জুদ)"></div>
+  <div class="f"><input type="time" id="alt" value="03:30"><button class="btn" id="aladd">যোগ করুন</button></div>
+  <div id="alist"></div>
+  <p class="msg">এলার্ম প্রতিদিন নির্ধারিত সময়ে বাজবে।</p>
+</section>
+
+<section class="tab" id="t-set">
+  <h2>সেটিংস</h2>
+  <div class="set"><div>ওয়াক্ত শুরুর নোটিফিকেশন<small>আজানের সময় পপআপ</small></div><input class="sw" type="checkbox" id="s-start"></div>
+  <div class="set"><div>আজানের আগে রিমাইন্ডার<small>কত মিনিট আগে (০ = বন্ধ)</small></div><input type="number" id="s-pre" min="0" max="60"></div>
+  <div class="set"><div>ওয়াক্ত শেষের সতর্কতা<small>শেষ হওয়ার কত মিনিট আগে (০ = বন্ধ)</small></div><input type="number" id="s-end" min="0" max="60"></div>
+  <div class="set"><div>আসরের হিসাব<small>হানাফি: ছায়া দ্বিগুণ</small></div>
+    <select id="s-asr" style="width:130px"><option value="2">হানাফি</option><option value="1">শাফেয়ি</option></select></div>
+  <div class="f" style="margin-top:16px"><button class="btn" id="b-loc" style="flex:1">লোকেশন আপডেট করুন</button></div>
+  <div class="f"><button class="btn ghost" id="b-resched" style="flex:1">নোটিফিকেশন নতুন করে সেট করুন</button></div>
+  <p class="msg" id="smsg"></p>
+  <p class="msg">অ্যাপ খুললেই পরবর্তী ৭ দিনের নোটিফিকেশন নিজে থেকে সেট হয়। সপ্তাহে অন্তত একবার অ্যাপটি খুলুন।</p>
+</section>
+
+</div>
+<nav>
+  <button class="on" data-t="home">হোম</button>
+  <button data-t="dua">নামাজ ও দোয়া</button>
+  <button data-t="alarm">এলার্ম</button>
+  <button data-t="set">সেটিংস</button>
+</nav>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const R = Math.PI / 180;
+const fix = (a, b) => { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; };
+const cap = n => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[n]) || null;
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const bn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const hm = d => d ? bn(d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })) : "--:--";
+const hm12 = d => { if (!d || isNaN(d)) return "--:--"; let h = d.getHours(), m = d.getMinutes(); const p = h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকাল" : h < 19 ? "সন্ধ্যা" : "রাত"; h = h % 12 || 12; return p + " " + bn(h) + ":" + bn(String(m).padStart(2, "0")); };
+
+/* ---------- state ---------- */
+let loc = load("loc", { lat: 23.8103, lng: 90.4125, name: "ঢাকা (ডিফল্ট)" });
+let cfg = Object.assign({ start: true, pre: 10, end: 15, asr: 2 }, load("cfg", {}));
+let alarms = load("alarms", []);
+
+/* ---------- prayer time calculation (Karachi 18°/18°) ---------- */
+function sunPos(jd) {
+  const D = jd - 2451545.0;
+  const g = fix(357.529 + 0.98560028 * D, 360) * R;
+  const q = fix(280.459 + 0.98564736 * D, 360);
+  const L = fix(q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g), 360) * R;
+  const e = (23.439 - 3.6e-7 * D) * R;
+  const ra = fix(Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / R / 15, 24);
+  const decl = Math.asin(Math.sin(e) * Math.sin(L)) / R;
+  const eqt = fix(q / 15 - ra + 12, 24) - 12;
+  return { decl, eqt };
+}
+function calc(date, lat, lng, asrF) {
+  const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();
+  const tz = -new Date(y, m, d, 12).getTimezoneOffset() / 60;
+  const jd = Date.UTC(y, m, d) / 864e5 + 2440587.5 + 0.5 - lng / 360;
+  const { decl, eqt } = sunPos(jd);
+  const mid = fix(12 - eqt, 24) + tz - lng / 15;
+  const ha = ang => Math.acos((-Math.sin(ang * R) - Math.sin(decl * R) * Math.sin(lat * R)) / (Math.cos(decl * R) * Math.cos(lat * R))) / R / 15;
+  const asrAng = -Math.atan(1 / (asrF + Math.tan(Math.abs(lat - decl) * R))) / R;
+  const t = h => new Date(new Date(y, m, d).getTime() + h * 3600000);
+  return {
+    fajr: t(mid - ha(18)), sunrise: t(mid - ha(0.833)), dhuhr: t(mid + 1 / 60),
+    asr: t(mid + ha(asrAng)), maghrib: t(mid + ha(0.833)), isha: t(mid + ha(18))
+  };
+}
+const NAMES = { fajr: "ফজর", dhuhr: "যোহর", asr: "আসর", maghrib: "মাগরিব", isha: "ইশা" };
+const OF = { fajr: "ফজরের", dhuhr: "যোহরের", asr: "আসরের", maghrib: "মাগরিবের", isha: "ইশার" };
+const ORDER = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+function dayTimes(offset) {
+  const base = new Date(); base.setDate(base.getDate() + offset);
+  const t = calc(base, loc.lat, loc.lng, +cfg.asr);
+  const nx = new Date(base); nx.setDate(nx.getDate() + 1);
+  const tn = calc(nx, loc.lat, loc.lng, +cfg.asr);
+  return {
+    fajr: { s: t.fajr, e: t.sunrise }, dhuhr: { s: t.dhuhr, e: t.asr }, asr: { s: t.asr, e: t.maghrib },
+    maghrib: { s: t.maghrib, e: t.isha }, isha: { s: t.isha, e: tn.fajr }, sunrise: t.sunrise
+  };
+}
+
+/* ---------- qibla ---------- */
+function qiblaBearing(lat, lng) {
+  const p1 = lat * R, p2 = 21.4225 * R, dl = (39.8262 - lng) * R;
+  return fix(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / R, 360);
+}
+let heading = null, qibla = qiblaBearing(loc.lat, loc.lng), shown = 0, hasSensor = false, lastBuzz = 0;
+function drawTicks() {
+  let s = "";
+  for (let i = 0; i < 72; i++) {
+    const a = i * 5 * R, long = i % 9 === 0, r1 = long ? 118 : 126;
+    s += `<line x1="${150 + 134 * Math.sin(a)}" y1="${150 - 134 * Math.cos(a)}" x2="${150 + r1 * Math.sin(a)}" y2="${150 - r1 * Math.cos(a)}"/>`;
+  }
+  $("ticks").innerHTML = s;
+}
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+  else if (e.alpha !== null && e.alpha !== undefined && (e.absolute || e.type === "deviceorientationabsolute")) h = fix(360 - e.alpha, 360);
+  if (h === null) return;
+  hasSensor = true;
+  if (heading === null) heading = h;
+  else { let d = ((h - heading + 540) % 360) - 180; heading = fix(heading + d * 0.25, 360); }
+}
+function startCompass() {
+  window.addEventListener("deviceorientationabsolute", onOrient, true);
+  window.addEventListener("deviceorientation", onOrient, true);
+}
+function renderCompass() {
+  const h = heading === null ? 0 : heading;
+  let d = ((-h - shown + 540) % 360) - 180; shown = fix(shown + d * 0.3, 360);
+  $("dial").setAttribute("transform", `rotate(${shown} 150 150)`);
+  $("qib").setAttribute("transform", `rotate(${qibla} 150 150)`);
+  const q = $("qinfo");
+  if (!hasSensor) { q.className = "qinfo"; q.innerHTML = `কিবলা: উত্তর থেকে <b>${bn(Math.round(qibla))}°</b> (সেন্সর পাওয়া যায়নি)`; return; }
+  const diff = Math.abs(((qibla - h + 540) % 360) - 180);
+  const ok = diff < 4;
+  q.className = "qinfo" + (ok ? " ok" : "");
+  q.innerHTML = ok ? "<b>কিবলার দিকে মুখ করা আছে ✓</b>" : `কিবলা <b>${bn(Math.round(qibla))}°</b> · আরও <b>${bn(Math.round(diff))}°</b> ঘুরুন`;
+  if (ok && Date.now() - lastBuzz > 4000 && navigator.vibrate) { navigator.vibrate(60); lastBuzz = Date.now(); }
+}
+
+/* ---------- home render ---------- */
+function renderTick() {
+  const now = new Date();
+  $("clock").textContent = bn(now.toLocaleTimeString("en-GB", { hour12: false }));
+  $("date").textContent = now.toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  renderCompass();
+  const today = dayTimes(0);
+  let cur = null, nxt = null;
+  for (const k of ORDER) { if (now >= today[k].s && now < today[k].e) cur = k; }
+  if (!cur && now >= dayTimes(-1).isha.s && now < dayTimes(-1).isha.e) cur = "isha";
+  for (const k of ORDER) { if (today[k].s > now) { nxt = { k, t: today[k].s }; break; } }
+  if (!nxt) nxt = { k: "fajr", t: dayTimes(1).fajr.s };
+  const ms = nxt.t - now, hh = Math.floor(ms / 3600000), mm = Math.floor(ms % 3600000 / 60000), ss = Math.floor(ms % 60000 / 1000);
+  $("nxn").textContent = NAMES[nxt.k];
+  $("nxc").textContent = bn(String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0") + ":" + String(ss).padStart(2, "0"));
+  let html = "";
+  for (const k of ORDER) {
+    const isNow = k === cur;
+    html += `<div class="row${isNow ? " now" : ""}"><div class="nm">${NAMES[k]}${isNow ? '<span class="tag">চলছে</span>' : ""}</div><div class="tm">${hm12(today[k].s)}<br>শেষ ${hm12(today[k].e)}</div></div>`;
+    if (k === "fajr") html += `<div class="row"><div class="nm" style="color:var(--mist)">সূর্যোদয়</div><div class="tm">${hm12(today.sunrise)}</div></div>`;
+  }
+  if ($("list").dataset.h !== html) { $("list").innerHTML = html; $("list").dataset.h = html; }
+}
+
+/* ---------- location ---------- */
+async function getLocation() {
+  $("loc").textContent = "লোকেশন খোঁজা হচ্ছে…";
+  try {
+    let pos;
+    const G = cap("Geolocation");
+    if (G) {
+      const p = await G.requestPermissions();
+      if (p.location === "denied") throw new Error("denied");
+      pos = (await G.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000 })).coords;
+    } else {
+      pos = (await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(r => res(r), rej, { timeout: 15000 }))).coords;
+    }
+    loc = { lat: pos.latitude, lng: pos.longitude, name: `${pos.latitude.toFixed(2)}, ${pos.longitude.toFixed(2)}` };
+    save("loc", loc); qibla = qiblaBearing(loc.lat, loc.lng); showLoc();
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=bn&lat=${loc.lat}&lon=${loc.lng}`);
+      const j = await r.json(); const a = j.address || {};
+      const nm = [a.city || a.town || a.county || a.state_district, a.state || a.country].filter(Boolean).join(", ");
+      if (nm) { loc.name = nm; save("loc", loc); }
+    } catch (e) {}
+    showLoc(); $("smsg").textContent = ""; await schedule();
+  } catch (e) {
+    showLoc(); $("smsg").textContent = "লোকেশন পাওয়া যায়নি। ফোনের লোকেশন ও অ্যাপের পারমিশন চালু করুন।";
+  }
+}
+function showLoc() { $("loc").textContent = "📍 " + loc.name; $("list").dataset.h = ""; }
+
+/* ---------- notifications ---------- */
+async function schedule() {
+  const LN = cap("LocalNotifications");
+  if (!LN) { $("smsg").textContent = "নোটিফিকেশন শুধু ইনস্টল করা অ্যাপে কাজ করে।"; return; }
+  try {
+    const p = await LN.requestPermissions();
+    if (p.display === "denied") { $("smsg").textContent = "নোটিফিকেশন পারমিশন বন্ধ আছে। ফোনের সেটিংসে চালু করুন।"; return; }
+    try { await LN.createChannel({ id: "waqt", name: "নামাজের ওয়াক্ত", importance: 5, visibility: 1, vibration: true, lights: true }); } catch (e) {}
+    const pend = await LN.getPending();
+    if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications });
+    const now = Date.now(), list = [];
+    for (let d = 0; d < 7; d++) {
+      const dt = dayTimes(d);
+      ORDER.forEach((k, i) => {
+        const base = d * 30 + i * 3 + 1, s = dt[k].s, e = dt[k].e;
+        const add = (id, at, title, body) => { if (at.getTime() > now + 2000) list.push({ id, title, body, schedule: { at, allowWhileIdle: true }, channelId: "waqt" }); };
+        if (+cfg.pre > 0) add(base, new Date(s.getTime() - cfg.pre * 60000), `${OF[k]} আজান ${bn(cfg.pre)} মিনিট পরে`, `ওযু করে প্রস্তুত হোন। ওয়াক্ত শুরু ${hm12(s)}`);
+        if (cfg.start) add(base + 1, s, `${OF[k]} ওয়াক্ত শুরু হয়েছে`, `আজানের সময় হয়েছে। ওয়াক্ত শেষ হবে ${hm12(e)}`);
+        if (+cfg.end > 0) add(base + 2, new Date(e.getTime() - cfg.end * 60000), `${OF[k]} ওয়াক্ত শেষ হতে ${bn(cfg.end)} মিনিট বাকি`, `এখনই নামাজ আদায় করে নিন। শেষ সময় ${hm12(e)}`);
+      });
+    }
+    alarms.forEach((a, i) => {
+      const [h, m] = a.t.split(":").map(Number);
+      list.push({ id: 900 + i, title: a.n || "এলার্ম", body: "আপনার সেট করা এলার্ম", schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, channelId: "waqt" });
+    });
+    if (list.length) await LN.schedule({ notifications: list });
+    $("smsg").textContent = `${bn(list.length)}টি নোটিফিকেশন সেট হয়েছে।`;
+  } catch (e) { $("smsg").textContent = "নোটিফিকেশন সেট করা যায়নি: " + (e.message || e); }
+}
+
+/* ---------- alarms ---------- */
+function renderAlarms() {
+  $("alist").innerHTML = alarms.length ? alarms.map((a, i) =>
+    `<div class="al"><div><div class="t">${hm12(new Date(new Date().setHours(...a.t.split(":").map(Number), 0, 0)))}</div><div>${(a.n || "এলার্ম").replace(/</g, "&lt;")}</div></div><button data-i="${i}">মুছুন</button></div>`).join("")
+    : '<p class="msg">এখনও কোনো এলার্ম নেই। উপরে সময় বেছে যোগ করুন।</p>';
+}
+$("aladd").onclick = async () => { alarms.push({ n: $("alb").value.trim(), t: $("alt").value || "03:30" }); save("alarms", alarms); $("alb").value = ""; renderAlarms(); await schedule(); };
+$("alist").onclick = async e => { const i = e.target.dataset.i; if (i === undefined) return; alarms.splice(+i, 1); save("alarms", alarms); renderAlarms(); await schedule(); };
+
+/* ---------- dua content ---------- */
+const FARD_NIYAT = (n, r) => `আমি কিবলামুখী হয়ে আল্লাহর জন্য ${r} রাকাত ${n} ফরজ নামাজ আদায়ের নিয়ত করলাম, আল্লাহু আকবার। (ইমামের পেছনে হলে "ইমামের পেছনে" যোগ করুন)`;
+const OTHER_NIYAT = (n, r, t) => `আমি কিবলামুখী হয়ে আল্লাহর জন্য ${r} রাকাত ${n} ${t} নামাজ আদায়ের নিয়ত করলাম, আল্লাহু আকবার।`;
+const PR = [
+  { k: "fajr", rows: [["সুন্নত", 2], ["ফরজ", 2]] },
+  { k: "dhuhr", rows: [["সুন্নত", 4], ["ফরজ", 4], ["সুন্নত", 2], ["নফল", 2]] },
+  { k: "asr", rows: [["সুন্নত", 4], ["ফরজ", 4]] },
+  { k: "maghrib", rows: [["ফরজ", 3], ["সুন্নত", 2], ["নফল", 2]] },
+  { k: "isha", rows: [["সুন্নত", 4], ["ফরজ", 4], ["সুন্নত", 2], ["নফল", 2], ["ওয়াজিব (বিতর)", 3], ["নফল", 2]] }
+];
+const SEQ = [
+  ["তাকবীর ও সানা", "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ وَلَا إِلَهَ غَيْرُكَ", "হে আল্লাহ, আপনি পবিত্র, আপনার প্রশংসা করছি। আপনার নাম বরকতময়, আপনার মর্যাদা সুউচ্চ, আপনি ছাড়া কোনো ইলাহ নেই।"],
+  ["রুকুর তাসবিহ (৩ বার)", "سُبْحَانَ رَبِّيَ الْعَظِيمِ", "আমার মহান রবের পবিত্রতা ঘোষণা করছি।"],
+  ["রুকু থেকে উঠে", "سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ ، رَبَّنَا لَكَ الْحَمْدُ", "আল্লাহ তার প্রশংসাকারীর কথা শুনেছেন। হে আমাদের রব, সব প্রশংসা আপনার।"],
+  ["সিজদার তাসবিহ (৩ বার)", "سُبْحَانَ رَبِّيَ الْأَعْلَى", "আমার সর্বোচ্চ রবের পবিত্রতা ঘোষণা করছি।"],
+  ["তাশাহহুদ (আত্তাহিয়্যাতু)", "التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ", "সব সম্মান, ইবাদত ও পবিত্রতা আল্লাহর জন্য। হে নবী, আপনার ওপর সালাম, আল্লাহর রহমত ও বরকত বর্ষিত হোক। আমাদের ওপর এবং আল্লাহর নেক বান্দাদের ওপরও সালাম। আমি সাক্ষ্য দিচ্ছি আল্লাহ ছাড়া কোনো ইলাহ নেই এবং মুহাম্মদ ﷺ তাঁর বান্দা ও রাসুল।"],
+  ["দরুদে ইব্রাহিম", "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ", "হে আল্লাহ, মুহাম্মদ ﷺ ও তাঁর পরিবারের ওপর রহমত বর্ষণ করুন, যেমন ইব্রাহিম (আ.) ও তাঁর পরিবারের ওপর করেছেন। আপনি প্রশংসিত ও মহিমান্বিত। তাঁদের ওপর বরকতও দান করুন।"],
+  ["দোয়া মাসুরা", "اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ وَارْحَمْنِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ", "হে আল্লাহ, আমি নিজের ওপর অনেক জুলুম করেছি। আপনি ছাড়া গোনাহ মাফ করার কেউ নেই। আপনার পক্ষ থেকে আমাকে ক্ষমা করুন ও দয়া করুন। নিশ্চয়ই আপনি ক্ষমাশীল, দয়ালু।"],
+  ["সালাম ফেরানো", "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ", "ডানে ও বামে সালাম ফেরান: আপনাদের ওপর শান্তি ও আল্লাহর রহমত বর্ষিত হোক।"]
+];
+const QUNUT = ["দোয়া কুনুত (বিতরের তৃতীয় রাকাতে)", "اللَّهُمَّ إِنَّا نَسْتَعِينُكَ وَنَسْتَغْفِرُكَ وَنُؤْمِنُ بِكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْنِي عَلَيْكَ الْخَيْرَ وَنَشْكُرُكَ وَلَا نَكْفُرُكَ وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ، اللَّهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّي وَنَسْجُدُ وَإِلَيْكَ نَسْعَى وَنَحْفِدُ وَنَرْجُو رَحْمَتَكَ وَنَخْشَى عَذَابَكَ إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ", "হে আল্লাহ, আমরা আপনার কাছে সাহায্য ও ক্ষমা চাই, আপনার ওপর ঈমান আনি ও ভরসা করি, আপনার উত্তম প্রশংসা করি, কৃতজ্ঞতা জানাই, অকৃতজ্ঞ হই না। যে আপনার অবাধ্য হয় তাকে ত্যাগ করি। হে আল্লাহ, আমরা আপনারই ইবাদত করি, আপনার জন্যই নামাজ পড়ি ও সিজদা করি, আপনার দিকেই ছুটি। আপনার রহমতের আশা করি, আপনার আজাবকে ভয় করি। নিশ্চয়ই আপনার আজাব কাফেরদের ওপর পতিত হবে।"];
+const GEN = [
+  ["ওযুর শুরুতে", "بِسْمِ اللَّهِ", "আল্লাহর নামে শুরু করছি।"],
+  ["ওযুর পরের দোয়া", "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ", "আমি সাক্ষ্য দিচ্ছি আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি এক, তাঁর কোনো শরিক নেই। আর মুহাম্মদ ﷺ তাঁর বান্দা ও রাসুল।"],
+  ["আজানের পরের দোয়া", "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ", "হে আল্লাহ, এই পূর্ণাঙ্গ আহ্বান ও প্রতিষ্ঠিত নামাজের রব, মুহাম্মদ ﷺ-কে ওয়াসিলা ও মর্যাদা দান করুন এবং তাঁকে সেই প্রশংসিত স্থানে পৌঁছান যার ওয়াদা আপনি করেছেন।"],
+  ["নামাজের পর তাসবিহ", "سُبْحَانَ اللَّهِ (৩৩ বার) ، الْحَمْدُ لِلَّهِ (৩৩ বার) ، اللَّهُ أَكْبَرُ (৩৩ বার)", "আল্লাহ পবিত্র, সব প্রশংসা আল্লাহর, আল্লাহ সবচেয়ে বড়।"],
+  ["নামাজের পর মোনাজাত", "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "হে আমাদের রব, আমাদের দুনিয়াতে কল্যাণ দিন, আখিরাতেও কল্যাণ দিন এবং জাহান্নামের আগুন থেকে রক্ষা করুন।"],
+  ["মসজিদে প্রবেশের দোয়া", "اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ", "হে আল্লাহ, আমার জন্য আপনার রহমতের দরজা খুলে দিন।"],
+  ["মসজিদ থেকে বের হওয়ার দোয়া", "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ", "হে আল্লাহ, আমি আপনার অনুগ্রহ চাই।"]
+];
+const card = (t, ar, m) => `<div class="card"><h4>${t}</h4>${ar ? `<div class="ar">${ar}</div>` : ""}${m ? `<p class="mn">${m}</p>` : ""}</div>`;
+function renderDua() {
+  $("prayers").innerHTML = PR.map(p => {
+    const n = NAMES[p.k];
+    const rows = p.rows.map(([t, r]) => {
+      const niy = t === "ফরজ" ? FARD_NIYAT(OF[p.k], bn(r)) : OTHER_NIYAT(OF[p.k], bn(r), t.replace(" (বিতর)", ""));
+      return card(`${bn(r)} রাকাত ${t}`, "", "").replace("</div>", `<p>${niy}</p></div>`);
+    }).join("");
+    const seq = SEQ.map(s => card(s[0], s[1], s[2])).join("") + (p.k === "isha" ? card(QUNUT[0], QUNUT[1], QUNUT[2]) : "");
+    return `<details><summary>${OF[p.k]} নামাজ</summary><div class="in"><h2 style="margin-top:4px">রাকাত ও নিয়ত</h2>${rows}<h2>নামাজের দোয়া ও তাসবিহ</h2>${seq}</div></details>`;
+  }).join("");
+  $("duas").innerHTML = GEN.map(g => `<details><summary>${g[0]}</summary><div class="in">${card(g[0], g[1], g[2])}</div></details>`).join("");
+}
+
+/* ---------- settings ---------- */
+function initSettings() {
+  $("s-start").checked = cfg.start; $("s-pre").value = cfg.pre; $("s-end").value = cfg.end; $("s-asr").value = String(cfg.asr);
+  const upd = () => { cfg = { start: $("s-start").checked, pre: Math.max(0, +$("s-pre").value || 0), end: Math.max(0, +$("s-end").value || 0), asr: +$("s-asr").value }; save("cfg", cfg); $("list").dataset.h = ""; };
+  ["s-start", "s-pre", "s-end", "s-asr"].forEach(id => $(id).onchange = async () => { upd(); await schedule(); });
+  $("b-loc").onclick = getLocation;
+  $("b-resched").onclick = schedule;
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "t-" + b.dataset.t));
+});
+
+/* ---------- boot ---------- */
+drawTicks(); renderDua(); renderAlarms(); initSettings(); showLoc(); startCompass();
+renderTick(); setInterval(renderTick, 250);
+getLocation();
+</script>
+</body>
+</html>
