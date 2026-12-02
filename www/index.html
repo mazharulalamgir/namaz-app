@@ -5,27 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>নামাজের সময়</title>
 <style>
-:root{--ink:#0F2B2A;--moss:#1B443F;--moss2:#245850;--sand:#EFE6CE;--brass:#D1A94F;--mist:#9FBBB2;--ok:#7FD39B;--warn:#F0A35E}
+:root{--ink:#0A211E;--moss:#123B35;--moss2:#1E5A4E;--sand:#F6EED7;--brass:#E7BC5B;--brass2:#C9962E;--mist:#A8C6BC;--ok:#8FE0A8;--warn:#F2A85C;--glow:rgba(231,188,91,.35)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--ink);color:var(--sand);font-family:"Noto Sans Bengali","Kalpurush","SolaimanLipi",system-ui,sans-serif;font-size:16px;line-height:1.5}
+html,body{height:100%;background:radial-gradient(120% 60% at 50% 0%,#16473E 0%,var(--ink) 55%,#071917 100%);background-attachment:fixed;color:var(--sand);font-family:"Noto Sans Bengali","Kalpurush","SolaimanLipi",system-ui,sans-serif;font-size:16px;line-height:1.5}
 body{padding-top:env(safe-area-inset-top,0px)}
 #app{max-width:520px;margin:0 auto;padding:12px 16px 96px}
 .ar{font-family:"Amiri","Noto Naskh Arabic","Scheherazade New",serif;font-size:22px;line-height:2;direction:rtl;text-align:right;color:var(--sand)}
 .top{text-align:center;padding:8px 0 4px}
-.clock{font-size:40px;font-weight:700;letter-spacing:.5px;color:var(--brass)}
+.clock{font-size:42px;font-weight:700;letter-spacing:.5px;background:linear-gradient(180deg,#F7DC8F,#E7BC5B 55%,#C9962E);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px var(--glow)}
 .date{font-size:15px;color:var(--sand)}
 .loc{font-size:13px;color:var(--mist);margin-top:2px}
 .compass{margin:6px auto 0;width:min(78vw,300px)}
-.compass svg{width:100%;height:auto;display:block}
+.compass svg{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 20px rgba(0,0,0,.4))}
+#dial{will-change:transform}
 .qinfo{text-align:center;font-size:14px;color:var(--mist);min-height:22px}
 .qinfo b{color:var(--sand)}
 .qinfo.ok b{color:var(--ok)}
-.next{background:var(--moss);border-radius:14px;padding:14px 16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center}
+.next{background:linear-gradient(135deg,#175048,#0F3A33);border:1px solid var(--moss2);border-radius:14px;padding:14px 16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .next small{color:var(--mist);display:block;font-size:13px}
 .next .n{font-size:20px;font-weight:700}
 .next .cd{font-size:22px;font-weight:700;color:var(--brass);font-variant-numeric:tabular-nums}
 .row{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid var(--moss)}
-.row.now{background:var(--moss);border-radius:12px;border-bottom-color:transparent;padding:12px 14px;margin:2px 0}
+.row.now{background:linear-gradient(135deg,#175048,#123B35);border:1px solid var(--moss2);border-radius:12px;border-bottom-color:transparent;padding:12px 14px;margin:2px 0;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .row .nm{font-weight:600}
 .row .tm{color:var(--mist);font-size:14px;text-align:right}
 .row.now .tm{color:var(--sand)}
@@ -44,7 +45,7 @@ details .in{padding:0 0 14px}
 .card h4{font-size:15px;color:var(--brass);margin-bottom:2px}
 .card p{font-size:14.5px;color:var(--sand)}
 .card .mn{color:var(--mist);font-size:13.5px}
-.btn{background:var(--brass);color:var(--ink);border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700}
+.btn{background:linear-gradient(180deg,#F0CD77,#D9A93F);color:var(--ink);border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;box-shadow:0 4px 14px rgba(217,169,63,.35)}
 .btn.ghost{background:none;color:var(--brass);border:1px solid var(--brass)}
 input[type=time],input[type=text],input[type=number],select{background:var(--moss);color:var(--sand);border:1px solid var(--moss2);border-radius:10px;padding:10px;font:inherit;width:100%}
 .f{display:flex;gap:8px;margin:8px 0}
@@ -73,16 +74,16 @@ input[type=time],input[type=text],input[type=number],select{background:var(--mos
   </div>
   <div class="compass">
     <svg viewBox="0 0 300 300" id="cs">
-      <circle cx="150" cy="150" r="140" fill="#1B443F" stroke="#245850" stroke-width="3"/>
+      <circle cx="150" cy="150" r="140" fill="#123B35" stroke="#2A6B5E" stroke-width="3"/>
       <g id="dial">
-        <g stroke="#9FBBB2" stroke-width="2" id="ticks"></g>
-        <text x="150" y="44" text-anchor="middle" fill="#D1A94F" font-size="20" font-weight="700">উ</text>
-        <text x="150" y="268" text-anchor="middle" fill="#9FBBB2" font-size="16">দ</text>
-        <text x="270" y="156" text-anchor="middle" fill="#9FBBB2" font-size="16">পূ</text>
-        <text x="30" y="156" text-anchor="middle" fill="#9FBBB2" font-size="16">প</text>
+        <g stroke="#A8C6BC" stroke-width="2" id="ticks"></g>
+        <text x="150" y="44" text-anchor="middle" fill="#E7BC5B" font-size="20" font-weight="700">উ</text>
+        <text x="150" y="268" text-anchor="middle" fill="#A8C6BC" font-size="16">দ</text>
+        <text x="270" y="156" text-anchor="middle" fill="#A8C6BC" font-size="16">পূ</text>
+        <text x="30" y="156" text-anchor="middle" fill="#A8C6BC" font-size="16">প</text>
         <g id="qib">
-          <line x1="150" y1="150" x2="150" y2="62" stroke="#D1A94F" stroke-width="4" stroke-linecap="round"/>
-          <path d="M150 28 L162 62 L138 62 Z" fill="#D1A94F"/>
+          <line x1="150" y1="150" x2="150" y2="62" stroke="#E7BC5B" stroke-width="4" stroke-linecap="round"/>
+          <path d="M150 28 L162 62 L138 62 Z" fill="#E7BC5B"/>
           <text x="150" y="98" text-anchor="middle" font-size="22">🕋</text>
         </g>
       </g>
@@ -209,7 +210,7 @@ function onOrient(e) {
   if (h === null) return;
   hasSensor = true;
   if (heading === null) heading = h;
-  else { let d = ((h - heading + 540) % 360) - 180; heading = fix(heading + d * 0.25, 360); }
+  else { let d = ((h - heading + 540) % 360) - 180; heading = fix(heading + d * 0.45, 360); }
 }
 function startCompass() {
   window.addEventListener("deviceorientationabsolute", onOrient, true);
@@ -217,7 +218,7 @@ function startCompass() {
 }
 function renderCompass() {
   const h = heading === null ? 0 : heading;
-  let d = ((-h - shown + 540) % 360) - 180; shown = fix(shown + d * 0.3, 360);
+  let d = ((-h - shown + 540) % 360) - 180; shown = fix(shown + d * 0.5, 360);
   $("dial").setAttribute("transform", `rotate(${shown} 150 150)`);
   $("qib").setAttribute("transform", `rotate(${qibla} 150 150)`);
   const q = $("qinfo");
@@ -253,9 +254,29 @@ function renderTick() {
   if ($("list").dataset.h !== html) { $("list").innerHTML = html; $("list").dataset.h = html; }
 }
 
-/* ---------- location ---------- */
-async function getLocation() {
-  $("loc").textContent = "লোকেশন খোঁজা হচ্ছে…";
+/* ---------- location (auto-update) ---------- */
+function distKm(a, b) { const dLa = (b.lat - a.lat) * R, dLn = (b.lng - a.lng) * R; const s = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin(dLn / 2) ** 2; return 6371 * 2 * Math.asin(Math.sqrt(s)); }
+let lastGeo = null, lastGeoAt = 0, watchStarted = false, lastFixAt = 0;
+async function fetchPlaceName(force) {
+  const now = Date.now();
+  if (!force && lastGeo && distKm(lastGeo, loc) < 2 && now - lastGeoAt < 3600000) return;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=bn&lat=${loc.lat}&lon=${loc.lng}`);
+    const j = await r.json(); const a = j.address || {};
+    const nm = [a.city || a.town || a.county || a.state_district, a.state || a.country].filter(Boolean).join(", ");
+    if (nm) { loc.name = nm; save("loc", loc); }
+    lastGeo = { lat: loc.lat, lng: loc.lng }; lastGeoAt = now;
+  } catch (e) {}
+}
+async function applyPosition(lat, lng, opts) {
+  const moved = distKm(loc, { lat, lng });
+  if (moved < 0.05 && !opts.force) return;
+  loc = { lat, lng, name: `${lat.toFixed(2)}, ${lng.toFixed(2)}` };
+  save("loc", loc); qibla = qiblaBearing(lat, lng); showLoc();
+  await fetchPlaceName(moved > 2); showLoc(); await schedule();
+}
+async function getLocation(quiet) {
+  if (!quiet) $("loc").textContent = "লোকেশন খোঁজা হচ্ছে…";
   try {
     let pos;
     const G = cap("Geolocation");
@@ -266,18 +287,26 @@ async function getLocation() {
     } else {
       pos = (await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(r => res(r), rej, { timeout: 15000 }))).coords;
     }
-    loc = { lat: pos.latitude, lng: pos.longitude, name: `${pos.latitude.toFixed(2)}, ${pos.longitude.toFixed(2)}` };
-    save("loc", loc); qibla = qiblaBearing(loc.lat, loc.lng); showLoc();
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=bn&lat=${loc.lat}&lon=${loc.lng}`);
-      const j = await r.json(); const a = j.address || {};
-      const nm = [a.city || a.town || a.county || a.state_district, a.state || a.country].filter(Boolean).join(", ");
-      if (nm) { loc.name = nm; save("loc", loc); }
-    } catch (e) {}
-    showLoc(); $("smsg").textContent = ""; await schedule();
+    lastFixAt = Date.now();
+    await applyPosition(pos.latitude, pos.longitude, { force: !quiet });
+    if (!quiet) $("smsg").textContent = "";
+    startLocWatch();
   } catch (e) {
-    showLoc(); $("smsg").textContent = "লোকেশন পাওয়া যায়নি। ফোনের লোকেশন ও অ্যাপের পারমিশন চালু করুন।";
+    showLoc(); if (!quiet) $("smsg").textContent = "লোকেশন পাওয়া যায়নি। ফোনের লোকেশন ও অ্যাপের পারমিশন চালু করুন।";
   }
+}
+function startLocWatch() {
+  if (watchStarted) return; watchStarted = true;
+  const onPos = p => { const c = p.coords || p; lastFixAt = Date.now(); applyPosition(c.latitude, c.longitude, {}); };
+  try {
+    const G = cap("Geolocation");
+    if (G && typeof G.watchPosition === "function") { G.watchPosition({ enableHighAccuracy: false, timeout: 20000 }, onPos); }
+    else if (navigator.geolocation && navigator.geolocation.watchPosition) { navigator.geolocation.watchPosition(onPos, () => {}, { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }); }
+  } catch (e) {}
+  const refresh = () => { if (!document.hidden && Date.now() - lastFixAt > 900000) getLocation(true); };
+  document.addEventListener("visibilitychange", refresh);
+  window.addEventListener("focus", refresh);
+  setInterval(refresh, 900000);
 }
 function showLoc() { $("loc").textContent = "📍 " + loc.name; $("list").dataset.h = ""; }
 
@@ -369,7 +398,7 @@ function initSettings() {
   $("s-start").checked = cfg.start; $("s-pre").value = cfg.pre; $("s-end").value = cfg.end; $("s-asr").value = String(cfg.asr);
   const upd = () => { cfg = { start: $("s-start").checked, pre: Math.max(0, +$("s-pre").value || 0), end: Math.max(0, +$("s-end").value || 0), asr: +$("s-asr").value }; save("cfg", cfg); $("list").dataset.h = ""; };
   ["s-start", "s-pre", "s-end", "s-asr"].forEach(id => $(id).onchange = async () => { upd(); await schedule(); });
-  $("b-loc").onclick = getLocation;
+  $("b-loc").onclick = () => getLocation();
   $("b-resched").onclick = schedule;
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -380,6 +409,8 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
 /* ---------- boot ---------- */
 drawTicks(); renderDua(); renderAlarms(); initSettings(); showLoc(); startCompass();
 renderTick(); setInterval(renderTick, 250);
+function compassLoop(){ renderCompass(); requestAnimationFrame(compassLoop); }
+requestAnimationFrame(compassLoop);
 getLocation();
 </script>
 </body>
