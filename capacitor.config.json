@@ -1,0 +1,6 @@
+{
+  "appId": "com.namaz.reminder",
+  "appName": "নামাজের সময়",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
