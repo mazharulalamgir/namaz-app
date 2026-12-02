@@ -60,6 +60,15 @@ input[type=time],input[type=text],input[type=number],select{background:var(--mos
 .al .t{font-size:24px;font-weight:700;color:var(--brass)}
 .al button{background:none;border:0;color:var(--warn);font:inherit}
 .msg{color:var(--mist);font-size:13px;margin:8px 0}
+.ovl{position:fixed;inset:0;background:rgba(3,12,10,.72);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:16px}
+.ovl.on{display:flex}
+.dlg{background:linear-gradient(160deg,#175048,#0F3A33);border:1px solid var(--brass2);border-radius:18px;padding:20px;max-width:440px;width:100%;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+.dlg h3{font-size:19px;color:var(--brass);margin-bottom:6px}
+.dlg p{font-size:14.5px;color:var(--sand)}
+.dlg .row2{display:flex;gap:10px;margin-top:16px}
+.dlg .row2 button{flex:1;padding:12px;border-radius:10px;font:inherit;font-weight:700;border:0}
+.dlg .allow{background:linear-gradient(180deg,#F0CD77,#D9A93F);color:var(--ink)}
+.dlg .deny{background:none;color:var(--sand);border:1px solid var(--moss2)!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -118,6 +127,9 @@ input[type=time],input[type=text],input[type=number],select{background:var(--mos
   <div class="set"><div>ওয়াক্ত শেষের সতর্কতা<small>শেষ হওয়ার কত মিনিট আগে (০ = বন্ধ)</small></div><input type="number" id="s-end" min="0" max="60"></div>
   <div class="set"><div>আসরের হিসাব<small>হানাফি: ছায়া দ্বিগুণ</small></div>
     <select id="s-asr" style="width:130px"><option value="2">হানাফি</option><option value="1">শাফেয়ি</option></select></div>
+  <div class="set"><div>নোটিফিকেশনের টোন<small>বন্ধ থাকলে নোটিফিকেশন নীরবে আসবে</small></div><input class="sw" type="checkbox" id="s-tone"></div>
+  <div class="set"><div>সময়মতো অ্যালার্ম<small id="s-exact">যাচাই করা হচ্ছে…</small></div><button class="btn ghost" id="b-exact" style="padding:8px 12px">চালু করুন</button></div>
+  <div class="f" style="margin-top:16px"><button class="btn" id="b-test" style="flex:1">টেস্ট নোটিফিকেশন (৫ সেকেন্ড পরে)</button></div>
   <div class="f" style="margin-top:16px"><button class="btn" id="b-loc" style="flex:1">লোকেশন আপডেট করুন</button></div>
   <div class="f"><button class="btn ghost" id="b-resched" style="flex:1">নোটিফিকেশন নতুন করে সেট করুন</button></div>
   <p class="msg" id="smsg"></p>
@@ -131,6 +143,12 @@ input[type=time],input[type=text],input[type=number],select{background:var(--mos
   <button data-t="alarm">এলার্ম</button>
   <button data-t="set">সেটিংস</button>
 </nav>
+
+<div class="ovl" id="locovl"><div class="dlg" role="dialog" aria-modal="true">
+  <h3>📍 লোকেশন চালু করবেন?</h3>
+  <p>আপনার এলাকার সঠিক নামাজের সময় দেখাতে অ্যাপটির লোকেশন দরকার। Allow করলে ফোনের লোকেশন ব্যবহার হবে, Decline করলে ঢাকার ডিফল্ট সময় দেখানো হবে।</p>
+  <div class="row2"><button class="deny" id="locdecline">Decline</button><button class="allow" id="locallow">Allow</button></div>
+</div></div>
 
 <script>
 /* ---------- helpers ---------- */
@@ -146,7 +164,7 @@ const hm12 = d => { if (!d || isNaN(d)) return "--:--"; let h = d.getHours(), m 
 
 /* ---------- state ---------- */
 let loc = load("loc", { lat: 23.8103, lng: 90.4125, name: "ঢাকা (ডিফল্ট)" });
-let cfg = Object.assign({ start: true, pre: 10, end: 15, asr: 2 }, load("cfg", {}));
+let cfg = Object.assign({ start: true, pre: 10, end: 15, asr: 2, tone: true }, load("cfg", {}));
 let alarms = load("alarms", []);
 
 /* ---------- prayer time calculation (Karachi 18°/18°) ---------- */
@@ -312,13 +330,16 @@ function startLocWatch() {
 function showLoc() { $("loc").textContent = "📍 " + loc.name + (watchStarted ? " · অটো আপডেট চালু" : ""); $("list").dataset.h = ""; }
 
 /* ---------- notifications ---------- */
+function notifChannel() { return cfg.tone !== false ? { id: "waqt_tone", importance: 5 } : { id: "waqt_silent", importance: 2 }; }
 async function schedule() {
   const LN = cap("LocalNotifications");
   if (!LN) { $("smsg").textContent = "নোটিফিকেশন শুধু ইনস্টল করা অ্যাপে কাজ করে।"; return; }
   try {
     const p = await LN.requestPermissions();
     if (p.display === "denied") { $("smsg").textContent = "নোটিফিকেশন পারমিশন বন্ধ আছে। ফোনের সেটিংসে চালু করুন।"; return; }
-    try { await LN.createChannel({ id: "waqt", name: "নামাজের ওয়াক্ত", importance: 5, visibility: 1, vibration: true, lights: true }); } catch (e) {}
+    const ch = notifChannel();
+    try { await LN.deleteChannel({ id: "waqt" }); } catch (e) {}
+    try { await LN.createChannel({ id: ch.id, name: "নামাজের ওয়াক্ত", importance: ch.importance, visibility: 1, vibration: true, lights: true }); } catch (e) {}
     const pend = await LN.getPending();
     if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications });
     const now = Date.now(), list = [];
@@ -326,7 +347,7 @@ async function schedule() {
       const dt = dayTimes(d);
       ORDER.forEach((k, i) => {
         const base = d * 30 + i * 3 + 1, s = dt[k].s, e = dt[k].e;
-        const add = (id, at, title, body) => { if (at.getTime() > now + 2000) list.push({ id, title, body, schedule: { at, allowWhileIdle: true }, channelId: "waqt" }); };
+        const add = (id, at, title, body) => { if (at.getTime() > now + 2000) list.push({ id, title, body, schedule: { at, allowWhileIdle: true }, channelId: ch.id }); };
         if (+cfg.pre > 0) add(base, new Date(s.getTime() - cfg.pre * 60000), `${OF[k]} আজান ${bn(cfg.pre)} মিনিট পরে`, `ওযু করে প্রস্তুত হোন। ওয়াক্ত শুরু ${hm12(s)}`);
         if (cfg.start) add(base + 1, s, `${OF[k]} ওয়াক্ত শুরু হয়েছে`, `আজানের সময় হয়েছে। ওয়াক্ত শেষ হবে ${hm12(e)}`);
         if (+cfg.end > 0) add(base + 2, new Date(e.getTime() - cfg.end * 60000), `${OF[k]} ওয়াক্ত শেষ হতে ${bn(cfg.end)} মিনিট বাকি`, `এখনই নামাজ আদায় করে নিন। শেষ সময় ${hm12(e)}`);
@@ -334,11 +355,55 @@ async function schedule() {
     }
     alarms.forEach((a, i) => {
       const [h, m] = a.t.split(":").map(Number);
-      list.push({ id: 900 + i, title: a.n || "এলার্ম", body: "আপনার সেট করা এলার্ম", schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, channelId: "waqt" });
+      list.push({ id: 900 + i, title: a.n || "এলার্ম", body: "আপনার সেট করা এলার্ম", schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, channelId: ch.id });
     });
     if (list.length) await LN.schedule({ notifications: list });
     $("smsg").textContent = `${bn(list.length)}টি নোটিফিকেশন সেট হয়েছে।`;
   } catch (e) { $("smsg").textContent = "নোটিফিকেশন সেট করা যায়নি: " + (e.message || e); }
+}
+
+/* ---------- exact alarm status + test ---------- */
+async function refreshExactStatus() {
+  try {
+    const LN = cap("LocalNotifications"); if (!LN || !LN.checkPermissions) return;
+    const p = await LN.checkPermissions();
+    const ok = p && (p.exact_alarm === "granted" || p.exactAlarm === "granted");
+    $("s-exact").textContent = ok ? "চালু আছে — অ্যালার্ম সময়মতো বাজবে" : "বন্ধ আছে — অ্যালার্ম দেরি হতে পারে";
+  } catch (e) { $("s-exact").textContent = "ফোনের Settings → Alarms & reminders থেকে চালু করুন"; }
+}
+async function testNotification() {
+  const LN = cap("LocalNotifications");
+  if (!LN) { $("smsg").textContent = "নোটিফিকেশন শুধু ইনস্টল করা অ্যাপে কাজ করে।"; return; }
+  try {
+    const p = await LN.requestPermissions();
+    if (p.display === "denied") { $("smsg").textContent = "নোটিফিকেশন পারমিশন বন্ধ আছে।"; return; }
+    const ch = notifChannel();
+    try { await LN.createChannel({ id: ch.id, name: "নামাজের ওয়াক্ত", importance: ch.importance, visibility: 1, vibration: true, lights: true }); } catch (e) {}
+    await LN.schedule({ notifications: [{ id: 999, title: "টেস্ট নোটিফিকেশন", body: "টোন চালু থাকলে শব্দসহ বাজবে।", schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, channelId: ch.id }] });
+    $("smsg").textContent = "টেস্ট নোটিফিকেশন ৫ সেকেন্ড পরে আসবে।";
+  } catch (e) { $("smsg").textContent = "টেস্ট পাঠানো যায়নি: " + (e.message || e); }
+}
+function openExactAlarmSettings() {
+  $("smsg").textContent = "Settings → Apps → নামাজের সময় → Alarms & reminders → Allow করুন।";
+  try { window.location.href = "intent:package:com.namaz.reminder#Intent;action=android.settings.REQUEST_SCHEDULE_EXACT_ALARM;end"; } catch (e) {}
+}
+
+/* ---------- location permission popup ---------- */
+async function askLocation() {
+  let granted = false;
+  try {
+    const G = cap("Geolocation");
+    if (G && G.checkPermissions) { const p = await G.checkPermissions(); granted = p && p.location === "granted"; }
+  } catch (e) {}
+  if (granted) { getLocation(); return; }
+  const ovl = $("locovl"); ovl.classList.add("on");
+  const done = async allow => {
+    ovl.classList.remove("on");
+    if (allow) { getLocation(); }
+    else { showLoc(); await schedule(); $("smsg").textContent = ""; }
+  };
+  $("locallow").onclick = () => done(true);
+  $("locdecline").onclick = () => done(false);
 }
 
 /* ---------- alarms ---------- */
@@ -396,11 +461,14 @@ function renderDua() {
 
 /* ---------- settings ---------- */
 function initSettings() {
-  $("s-start").checked = cfg.start; $("s-pre").value = cfg.pre; $("s-end").value = cfg.end; $("s-asr").value = String(cfg.asr);
-  const upd = () => { cfg = { start: $("s-start").checked, pre: Math.max(0, +$("s-pre").value || 0), end: Math.max(0, +$("s-end").value || 0), asr: +$("s-asr").value }; save("cfg", cfg); $("list").dataset.h = ""; };
-  ["s-start", "s-pre", "s-end", "s-asr"].forEach(id => $(id).onchange = async () => { upd(); await schedule(); });
-  $("b-loc").onclick = () => getLocation();
+  $("s-start").checked = cfg.start; $("s-pre").value = cfg.pre; $("s-end").value = cfg.end; $("s-asr").value = String(cfg.asr); $("s-tone").checked = cfg.tone !== false;
+  const upd = () => { cfg = { start: $("s-start").checked, pre: Math.max(0, +$("s-pre").value || 0), end: Math.max(0, +$("s-end").value || 0), asr: +$("s-asr").value, tone: $("s-tone").checked }; save("cfg", cfg); $("list").dataset.h = ""; };
+  ["s-start", "s-pre", "s-end", "s-asr", "s-tone"].forEach(id => $(id).onchange = async () => { upd(); await schedule(); });
+  $("b-loc").onclick = () => askLocation();
   $("b-resched").onclick = schedule;
+  $("b-test").onclick = testNotification;
+  $("b-exact").onclick = openExactAlarmSettings;
+  refreshExactStatus();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
@@ -412,7 +480,7 @@ drawTicks(); renderDua(); renderAlarms(); initSettings(); showLoc(); startCompas
 renderTick(); setInterval(renderTick, 250);
 function compassLoop(){ renderCompass(); requestAnimationFrame(compassLoop); }
 requestAnimationFrame(compassLoop);
-getLocation();
+askLocation();
 </script>
 </body>
 </html>
