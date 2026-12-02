@@ -297,7 +297,7 @@ async function getLocation(quiet) {
 }
 function startLocWatch() {
   if (watchStarted) return; watchStarted = true;
-  const onPos = p => { const c = p.coords || p; lastFixAt = Date.now(); applyPosition(c.latitude, c.longitude, {}); };
+  const onPos = (p, err) => { if (err || !p || !p.coords) return; const c = p.coords; lastFixAt = Date.now(); applyPosition(c.latitude, c.longitude, {}); };
   try {
     const G = cap("Geolocation");
     if (G && typeof G.watchPosition === "function") { G.watchPosition({ enableHighAccuracy: false, timeout: 20000 }, onPos); }
@@ -307,8 +307,9 @@ function startLocWatch() {
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("focus", refresh);
   setInterval(refresh, 900000);
+  showLoc();
 }
-function showLoc() { $("loc").textContent = "📍 " + loc.name; $("list").dataset.h = ""; }
+function showLoc() { $("loc").textContent = "📍 " + loc.name + (watchStarted ? " · অটো আপডেট চালু" : ""); $("list").dataset.h = ""; }
 
 /* ---------- notifications ---------- */
 async function schedule() {
