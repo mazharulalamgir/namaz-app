@@ -31,7 +31,9 @@ jobs:
           done
       - run: npx cap sync android
       - name: Apply Namaz app icon
-        run: python3 scripts/apply-icon.py
+        run: |
+          python3 -m pip install Pillow
+          python3 scripts/apply-icon.py
       - name: Configure release signing (if keystore secret is set)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
